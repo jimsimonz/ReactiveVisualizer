@@ -1,0 +1,36 @@
+name: Something isn't working
+description: A crash, a wrong picture, or anything that doesn't do what it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Everyone can read this. Please don't include API keys, passwords or anything private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The steps that make it happen help most. You can drop in a screenshot.
+    validations:
+      required: true
+  - type: input
+    id: daw
+    attributes:
+      label: DAW and version
+      placeholder: Ableton Live 12.1
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Plugin format
+      options: [Audio Unit, VST3, CLAP, The app without a DAW, Not sure]
+  - type: input
+    id: computer
+    attributes:
+      label: Computer and system
+      placeholder: MacBook Pro M2, macOS 15
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: 0.2.0-beta.4
