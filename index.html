@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reactive Visualizer: a visualizer plugin for your DAW</title>
+<meta name="description" content="An Audio Unit, VST3 and CLAP plugin that draws visuals in time with your music. Prompt Claude to design your own, paste Shadertoy shaders, play YouTube VJ loops in time, and stream to Syphon, Spout and NDI.">
+<meta property="og:title" content="Reactive Visualizer: a visualizer plugin for your DAW">
+<meta property="og:description" content="Put it on your master track and it draws in time with the music. Audio Unit, VST3 and CLAP.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://reactivevisualizer.aliveintech.com/">
+<meta property="og:image" content="https://reactivevisualizer.aliveintech.com/poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c1c1e'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23fff'/%3E%3Ccircle cx='8' cy='11' r='2.5' fill='%23ff2bd6'/%3E%3Ccircle cx='24' cy='21' r='2.5' fill='%232bd9ff'/%3E%3Ccircle cx='22' cy='8' r='2' fill='%237b2cff'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Jost;src:url(Jost-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Jost;src:url(Jost-SemiBold.ttf);font-weight:600;font-display:swap}
+:root{color-scheme:dark;--bg:#0b0b0c;--panel:#1c1c1d;--key:#39393b;--line:#333335;--ink:#f4f4f2;--dim:#a9a9ad;--coral:#ff6f4e;--gap:clamp(72px,9vw,128px);--in:clamp(28px,3vw,44px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Futura,Jost,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,figure,ol{margin:0}h1,h2,h3{font-weight:600;text-wrap:balance}p{text-wrap:pretty}
+h1{font-size:clamp(42px,6vw,84px);line-height:1;letter-spacing:-.03em}
+h2{font-size:clamp(30px,3.6vw,48px);line-height:1.08;letter-spacing:-.02em}
+h3{font-size:21px;line-height:1.25}
+a{color:inherit;text-underline-offset:4px}img{display:block;max-width:100%;height:auto}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1200px;margin:auto;padding-inline:clamp(20px,4vw,48px)}
+main section{padding-top:var(--gap)}
+.dim{color:var(--dim)}.lead{color:var(--dim);margin-top:12px;max-width:38em}
+button,.btn{font:600 17px/1.2 Futura,Jost,system-ui,sans-serif;color:var(--ink);background:var(--key);border:0;border-radius:4px;min-height:48px;padding:12px 20px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+button:hover,.btn:hover{background:#505053}.main{background:var(--coral);color:#000}.main:hover{background:#ff9278}
+.row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+header{position:sticky;top:0;z-index:5;background:#0b0b0ce8;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+header .wrap{display:flex;align-items:center;gap:28px;height:68px}
+header a{text-decoration:none}header nav{display:flex;gap:26px;margin-left:auto}header nav a{color:var(--dim);font-size:16px;padding-block:12px}header nav a:hover{color:var(--ink)}
+header .btn{min-height:42px;padding:9px 16px;font-size:16px;white-space:nowrap}.do{display:flex;gap:10px}.phone{display:none}
+.mark{font-weight:600;font-size:19px;white-space:nowrap}
+.ait{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:500;letter-spacing:.05em;color:#fff}.ait i{font-style:normal;color:#4ecdc4}.ait b{font-weight:inherit;color:#ff6b6b}
+.top{padding-top:clamp(32px,5vw,72px)}.top p{font-size:clamp(19px,1.7vw,22px);color:var(--dim);margin-top:20px;max-width:34em}.top .row{margin-top:28px}.top .row .dim{font-size:16px}
+/* the demo */
+.demo{margin-top:var(--in)}
+#player{position:relative;height:clamp(300px,min(52vw,66vh),640px);border-radius:8px;background:#000 url(poster.jpg) center/cover;overflow:hidden}
+#player canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}#player canvas:active{cursor:grabbing}
+#now{position:absolute;left:18px;bottom:14px;font-weight:600;text-shadow:0 1px 6px #000}#now a{font-weight:400;font-size:15px;margin-left:10px}
+#clip{position:relative;height:44px;margin-top:10px;border-radius:4px;background:var(--panel);color:var(--dim);cursor:pointer;overflow:hidden}#wave{position:absolute;inset:0;width:100%;height:100%}
+#head{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--coral);pointer-events:none}
+.demo .row{margin-top:12px}.row input{position:absolute;opacity:0;width:1px;height:1px}.row input:focus-visible+label{outline:3px solid var(--ink);outline-offset:3px}
+#play{min-width:200px}#heard{color:var(--dim);font-size:15px;line-height:1.35;flex:1 1 300px;overflow-wrap:anywhere}#time{color:var(--dim);font-size:15px;font-variant-numeric:tabular-nums}
+.flat canvas,.flat .try{display:none!important}
+/* sections */
+#names{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:var(--in)}
+#names button{position:relative;display:block;min-height:0;padding:0;background:#000;overflow:hidden;aspect-ratio:16/9;text-align:left}#names img{width:100%;height:100%;object-fit:cover}#names button:hover img{opacity:.8}
+#names span{position:absolute;inset:auto 0 0;padding:26px 10px 8px;font-size:15px;color:#fff;background:linear-gradient(transparent,#000c)}#names button[aria-pressed=true]:after{content:"";position:absolute;inset:0;border:3px solid var(--coral);border-radius:4px}
+#names button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.yours{grid-column:span 2;background:var(--panel);border-radius:4px;text-decoration:none;font-weight:600;font-size:21px;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;min-height:90px}.yours:hover{background:var(--key)}
+.list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(28px,4vw,56px);margin-top:var(--in)}.list p{color:var(--dim);margin-top:6px}
+.shot{margin-top:var(--in)}.shot img{width:100%;border-radius:8px}
+figcaption{color:var(--dim);font-size:15px;margin-top:12px}
+.get{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:var(--in)}.get>div{background:var(--panel);border-radius:8px;padding:clamp(22px,2.6vw,36px)}.get h3{font-size:28px}.get p,.get ol{color:var(--dim)}.get p{margin:6px 0 20px}.get ol{margin-top:24px;padding-left:1.2em;font-size:16px}.get li+li{margin-top:8px}.get b,details b{color:var(--ink);font-weight:600}
+.chip{margin-top:16px;background:var(--panel);border-radius:8px;padding:clamp(22px,2.6vw,36px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 40px}.chip p{color:var(--dim);margin-top:4px}
+details{margin-top:var(--gap);border-top:1px solid var(--line);padding-top:24px}summary{cursor:pointer;font-weight:600;font-size:21px}details p{color:var(--dim);font-size:16px;max-width:46em;margin-top:14px}
+footer{margin-top:40px;border-top:1px solid var(--line);color:var(--dim);font-size:15px;padding-block:28px 40px}footer .row{gap:10px 26px}footer .ait{font-size:22px;margin-right:auto}footer .row>a:first-child{margin-right:auto;text-decoration:none}footer p{margin-top:18px}
+#ask{position:fixed;right:16px;bottom:16px;z-index:6;width:min(380px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--key);border-radius:8px;padding:18px 20px;display:grid;gap:14px;font-size:16px;line-height:1.4;box-shadow:0 24px 70px #000a}#ask[hidden]{display:none}#ask div{display:flex;gap:8px}#ask button{flex:1;padding-inline:10px;font-size:16px}#counted{background:none;color:inherit;font-weight:400;font-size:inherit;text-decoration:underline;text-underline-offset:4px;padding:0;min-height:0}#counted[hidden]{display:none}
+@media(max-width:900px){header nav{display:none}.do{margin-left:auto}.list{grid-template-columns:repeat(2,minmax(0,1fr))}#names{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.get,.list{grid-template-columns:minmax(0,1fr)}.list{gap:26px}}
+@media(max-width:520px){header .give{display:none}.phone{display:inline-flex}.mark{font-size:17px}.demo .btn,.demo button{flex:1 1 100%}#heard{flex-basis:80%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.for{display:none;flex-wrap:wrap;align-items:center;gap:inherit}html:not([data-os]) .for.other,[data-os=mac] .for.mac,[data-os=windows] .for.windows{display:inline-flex}
+[data-os=windows] .card-windows{order:-1}[data-os=windows] .card-mac .btn,[data-os=mac] .card-windows .btn{background:var(--key);color:var(--ink)}[data-os=windows] .card-mac .btn:hover,[data-os=mac] .card-windows .btn:hover{background:#505053}
+</style>
+<script>{ // whose download to offer. An iPad says it is a Mac, but has a touch screen.
+const s = navigator.userAgentData?.platform || navigator.platform || '', os = /^Win/.test(s) ? 'windows' : /^mac/i.test(s) && !(navigator.maxTouchPoints > 1) ? 'mac' : '';
+if (["mac","windows"].includes(os)) document.documentElement.dataset.os = os;
+}</script>
+<header><div class="wrap"><a class="mark" href="#top">Reactive Visualizer</a>
+<nav aria-label="Page"><a href="#visualizers">Visualizers</a><a href="#features">Features</a><a href="#youtube">YouTube</a></nav><div class="do"><a class="btn give" href="https://ko-fi.com/aliveintech">Support us</a><a class="btn main" href="#download">Download</a></div></div></header>
+<main id="top">
+<div class="wrap">
+  <div class="top">
+    <h1>The visualizer plugin for your DAW</h1>
+    <p>Put it on your master track and it draws in time with the music. Pick a visualizer, or ask Claude to design your own, and stream it to your VJ software with Syphon, Spout or NDI®.</p>
+    <div class="row"><span class="for mac"><a class="btn main" href="https://github.com/jimsimonz/ReactiveVisualizer/releases/download/v0.2.2/Reactive-Visualizer-0.2.2-Mac.pkg">Download for Mac</a><span class="dim">Early access. macOS 11 or later. <a href="https://github.com/jimsimonz/ReactiveVisualizer/releases/download/v0.2.2/Reactive-Visualizer-0.2.2-Windows.exe">Get it for Windows</a></span></span><span class="for windows"><a class="btn main" href="https://github.com/jimsimonz/ReactiveVisualizer/releases/download/v0.2.2/Reactive-Visualizer-0.2.2-Windows.exe">Download for Windows</a><span class="dim">Early access. 64-bit Windows 10 or later. <a href="https://github.com/jimsimonz/ReactiveVisualizer/releases/download/v0.2.2/Reactive-Visualizer-0.2.2-Mac.pkg">Get it for Mac</a></span></span><span class="for other"><a class="btn main" href="#download">Download</a><span class="dim">Early access, for Mac and Windows computers</span></span><a class="btn give phone" href="https://ko-fi.com/aliveintech">Support this plugin</a></div>
+  </div>
+  <div class="demo">
+    <div id="player"><canvas id="stage" role="img" aria-label="The visualizer, moving to the music"></canvas><div id="now"></div></div>
+    <div id="clip" class="try"><canvas id="wave" aria-hidden="true"></canvas><div id="head"></div></div>
+    <div class="row">
+      <button class="try" id="play" aria-pressed="false">Play the demo track</button>
+      <input class="try" type="file" id="file" accept="audio/*"><label class="btn try" for="file">Try your own track</label>
+      <p id="heard" class="try" role="status">Demo track: Gravity Shift by HooverFly. Your own track stays on your computer.</p><span id="time" class="try">0:00</span>
+    </div>
+  </div>
+</div>
+
+<section id="visualizers"><div class="wrap">
+  <h2>22 visualizers, and room for yours</h2><p class="lead">Pick one to see it play above.</p>
+  <div id="names" role="group" aria-label="Visualizers"></div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2>Made for your session</h2>
+  <div class="list">
+    <div id="claude"><h3>Design with Claude</h3><p>Describe what you want, like “silk ribbons that ripple with the bass”, then ask for changes. You need a Claude API key, and Anthropic charges you for what you use.</p></div>
+    <div><h3>Automate everything</h3><p>The visualizer and every knob can be automated. It all saves with your project.</p></div>
+    <div><h3>Stream to Syphon, Spout and NDI®</h3><p>Send the picture to VJ software such as Resolume: Syphon on a Mac, Spout on Windows, or <a href="https://ndi.video">NDI®</a> over your network. Or pop it out to fill a second screen.</p></div>
+    <div><h3>Loop your own videos</h3><p>MP4 and MOV loops play at your project's tempo, with particles over the top if you like.</p></div>
+    <div><h3>Paste from Shadertoy</h3><p>Paste a shader's code, or the whole shader as JSON if it has Buffers. Check its licence before you show it in public.</p></div>
+    <div><h3>Mac and Windows</h3><p>VST3 and CLAP on both, and Audio Unit on a Mac.</p></div>
+  </div>
+  <div class="shot"><img src="plugin.webp" width="2000" height="1278" loading="lazy" alt="The plugin's window: a list of visualizers, a neon galaxy, a box for describing new visualizers, and knobs for reaction, speed, glow, trails and camera drift"></div>
+</div></section>
+
+<section id="youtube"><div class="wrap">
+  <h2>YouTube loops, locked to your tempo</h2><p class="lead">Paste a link and say how many beats the loop lasts. It follows your project's tempo and song position, beside the visualizer.</p>
+  <figure class="shot"><img src="youtube.webp" width="2000" height="1278" loading="lazy" alt="The plugin with a neon galaxy on the left, and on the right a red neon tunnel loop from YouTube, marked 120 BPM from the project, in time">
+  <figcaption>Video: <a href="https://www.youtube.com/watch?v=i_tnXzn6OVE">Red Neon Diamond Tunnel Loop</a> by Free Background Design, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</figcaption></figure>
+</div></section>
+
+<section id="download"><div class="wrap">
+  <h2>Download</h2><p class="lead">Version 0.2.2, early access: save your project before you try it. If something goes wrong or you have an idea, <a href="https://github.com/jimsimonz/ReactiveVisualizer/issues/new/choose">tell us</a>.</p>
+  <div class="get"><div class="card-mac"><h3>Mac</h3><p>macOS 11 or later, Apple silicon or Intel. Also runs as an app, without a DAW.</p><a class="btn main" href="https://github.com/jimsimonz/ReactiveVisualizer/releases/download/v0.2.2/Reactive-Visualizer-0.2.2-Mac.pkg">Download for Mac (9 MB)</a><ol><li>Close your DAW and open the file you downloaded.</li><li>Follow the steps. It installs just for you, so it doesn't ask for a password.</li><li>Open your DAW and add Reactive Visualizer as an audio effect: on the master track for the whole mix. If it isn't listed, have your DAW scan for plugins again.</li></ol></div><div class="card-windows"><h3>Windows</h3><p>64-bit Windows 10 or later. Brand new: we haven't tried it in a DAW yet.</p><a class="btn main" href="https://github.com/jimsimonz/ReactiveVisualizer/releases/download/v0.2.2/Reactive-Visualizer-0.2.2-Windows.exe">Download for Windows (1 MB)</a><ol><li>Close your DAW and open the file you downloaded.</li><li>Windows will warn you, because the installer isn't signed yet. Press <b>More info</b>, then <b>Run anyway</b>.</li><li>Follow the steps. It installs for everyone who uses the computer, so Windows asks for permission.</li><li>Open your DAW and add Reactive Visualizer as an audio effect: on the master track for the whole mix. If it isn't listed, have your DAW scan for plugins again.</li></ol></div></div>
+  <div class="chip" id="support"><div><h3 id="thanks">It's free. If you use it, chip in.</h3><p>Pay what you want, once. Everything in the plugin stays free either way.</p></div><a class="btn" href="https://ko-fi.com/aliveintech">Support this plugin</a></div>
+  <details id="privacy"><summary>Privacy and cookies</summary>
+    <p><b>This page</b> counts visits, downloads and what is played with Google Analytics, only if you say yes. Otherwise nothing of Google's is loaded and there are no cookies. Your answer is kept in your browser for 6 months, then we ask again. A track you try here is never uploaded.</p>
+    <p><b>If you say yes,</b> Google sets two cookies, <code>_ga</code> and <code>_ga_3J1DV3X1G9</code>, which tell one visitor from another and last up to 6 months. Google receives what you do on this page, your browser and device, roughly where you are and how you got here, and keeps it for up to 14 months. It may be handled outside the UK and EU, including in the United States. None of it is used for advertising. See <a href="https://policies.google.com/technologies/partner-sites">how Google uses it</a>.</p>
+    <p><b>To change your mind,</b> press <b>Change</b> at the bottom of this page. Saying no deletes the cookies and stops the counting.</p>
+    <p><b>GitHub</b> hosts this page and the downloads, so it receives your IP address, as any web host does: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+    <p><b>The plugin</b> sends no sound anywhere. It goes online only when you use Claude or YouTube.</p>
+    <p><b>Claude:</b> your description, and the visualizer you're changing, go to Anthropic with your key. The key is kept in your computer's own password store.</p>
+    <p><b>YouTube:</b> videos play in YouTube's own player, under <a href="https://www.youtube.com/t/terms">YouTube's terms</a> and <a href="https://policies.google.com/privacy">Google's privacy policy</a>. Playing someone's video in public needs their permission.</p>
+    <p><b>Who we are:</b> AliveIn Tech Ltd., Preston Park House, South Road, Brighton, BN1 6SB, is responsible for what this page collects. You can ask to see it, have it corrected or deleted, or object: <a href="mailto:support@aliveintech.com">support@aliveintech.com</a>. If you're in the UK and not happy with our answer, you can complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner's Office</a>.</p>
+  </details>
+</div></section>
+</main>
+<footer><div class="wrap"><div class="row"><a href="https://aliveintech.com" aria-label="AliveIn Tech"><span class="ait"><i>alive</i><b>in</b>tech</span></a><a href="https://github.com/jimsimonz/ReactiveVisualizer/issues/new/choose">Report a problem</a><a href="https://ko-fi.com/aliveintech">Support this plugin</a><a href="#privacy">Privacy</a><button id="counted" hidden></button><a href="notices.txt">Credits and licences</a></div>
+<p>© <span id="year">2027</span> AliveIn Tech Ltd. Company no. 10828369, registered in England and Wales. Preston Park House, South Road, Brighton, BN1 6SB. NDI® is a registered trademark of Vizrt NDI AB.</p></div></footer>
+<section id="ask" aria-label="Google Analytics" hidden><p>May we count visits and downloads with Google Analytics? It keeps cookies on this device for up to 6 months. The page is the same either way. <a href="#privacy">More about this</a></p><div><button id="count-yes">Yes, count me</button><button id="count-no">No thanks</button></div></section>
+<script>document.getElementById('year').textContent = Math.max(2027, new Date().getFullYear());
+// A link to Privacy opens it.
+const details = document.getElementById('privacy'), opened = () => { if (location.hash === '#privacy') details.open = true; };
+opened(); addEventListener('hashchange', opened); document.addEventListener('click', e => { if (e.target.closest('a[href="#privacy"]')) details.open = true; });</script>
+<script src="analytics.js?824cfdffe6"></script><script src="data.js?f1e1296c72"></script><script src="app.js?cd058ad8d8"></script>
+</html>
